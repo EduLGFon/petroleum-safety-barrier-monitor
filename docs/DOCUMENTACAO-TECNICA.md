@@ -6,7 +6,7 @@
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Título                 | Documentação técnica do Monitor de Barreiras de Segurança                                                                                                       |
 | Versão do sistema      | aplicação 0.4.0 (`deno.jsonc`), runtime Deno 2.9 ou superior (`docs/ARCHITECTURE.md`, `readme.md`)                                                              |
-| Componentes principais | Fresh 2.3.3, Vite 7, Preact 10 com signals, PostgreSQL via `@db/postgres` (`deno.jsonc`, `deno.lock`)                                                           |
+| Componentes principais | Fresh 2.3.3, Vite 8, Preact 10 com signals, PostgreSQL via `@db/postgres` (`deno.jsonc`, `deno.lock`)                                                           |
 | Data                   | 17/11/2026                                                                                                                                                      |
 | Status                 | documento técnico vivo, alinhado ao código da branch de base `abd6e34`                                                                                          |
 | Público                | engenharia de software, operação, SRE, integração, auditoria técnica e segurança da informação                                                                  |
@@ -776,7 +776,7 @@ O projeto é Deno-only. Não existe `package.json`, `tsconfig.json`, ORM, segund
 | ------------------ | --------------------------------------- | ---------------------------------------- |
 | runtime            | Deno 2.9 ou superior                    | `docs/ARCHITECTURE.md`, `readme.md`      |
 | framework          | Fresh 2.3.3                             | `deno.jsonc`                             |
-| build              | Vite 7 com `@fresh/plugin-vite`         | `deno.jsonc`, `vite.config.ts`           |
+| build              | Vite 8 com `@fresh/plugin-vite`         | `deno.jsonc`, `vite.config.ts`           |
 | UI                 | Preact 10 com signals                   | `deno.jsonc`                             |
 | banco              | PostgreSQL via `@db/postgres`           | `deno.jsonc`, `lib/server/db.ts`         |
 | autenticação       | sessões locais e Entra ID OIDC com PKCE | `lib/server/auth/`, `routes/auth/entra/` |
