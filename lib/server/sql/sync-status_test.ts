@@ -11,6 +11,7 @@ import {
 import { assertStrictEquals } from "jsr:@std/assert@^1";
 
 import { queryRows } from "../db.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 function row(over: Partial<SyncStatusRow> = {}): SyncStatusRow {
   return {
@@ -144,5 +145,18 @@ Deno.test("recordSyncFailure persists a visible failed row", async () => {
     assertStrictEquals(rows[0]?.note.includes("probe failure"), true);
   } finally {
     await queryRows(`delete from sync_state where scope = $1`, [scope]);
+  }
+});
+
+Deno.test("getSyncStatus (unit) count query carries monitored predicate", async () => {
+  const sqls: string[] = [];
+  const stub = ((sql: string) => {
+    sqls.push(sql);
+    return [{ latest: null, running: null, stale: null, n: 7 }];
+  }) as unknown as typeof queryRows;
+  const status = await getSyncStatus(stub);
+  if (status.totals.barriers !== 7) throw new Error("barrier count");
+  if (!sqls[0]?.includes(MONITORED_CRITICALITY_SQL)) {
+    throw new Error("monitored predicate missing");
   }
 });

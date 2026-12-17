@@ -72,6 +72,7 @@ export async function getResolverLabels(): Promise<{
 // lookup-table read. 4 statements / 4 scans vs 7 statements / 6 scans.
 export async function getVocabularies(
   allowedLocationIds?: number[] | null,
+  queryRowsImpl: typeof queryRows = queryRows,
 ): Promise<Vocabularies> {
   const allowed = allowedLocationIds === undefined ? null : allowedLocationIds;
   if (Array.isArray(allowed) && allowed.length === 0) {
@@ -89,7 +90,7 @@ export async function getVocabularies(
   const arg = Array.isArray(allowed) ? allowed : null;
   const eff = `effective_availability_id(b.availability_id, b.has_contingency)`;
   const [locRows, comboRows, catTypRows, authorRows] = await Promise.all([
-    queryRows<{ id: number; code: string; name: string; count: string }>(
+    queryRowsImpl<{ id: number; code: string; name: string; count: string }>(
       `select loc.id as id, loc.code as code,
         coalesce(loc.name, loc.code) as name, count(b.id)::text as count
        from locations loc
@@ -101,7 +102,7 @@ export async function getVocabularies(
     ),
     // One scan: availability label + compliance label + criticality label
     // grouped together, split client-side into three distinct lists.
-    queryRows<{ avail: string; conf: string; crit: string }>(
+    queryRowsImpl<{ avail: string; conf: string; crit: string }>(
       `select disp.label as avail,
         (case when ${eff} in (0, 1, 2, 3) then 'Conforme' else 'Não Conforme' end) as conf,
         crit.label as crit
@@ -116,7 +117,7 @@ export async function getVocabularies(
     ),
     // One statement, two grouped branches (tag + concat, grouped once
     // outside like the KPI buckets): categories and typologies.
-    queryRows<{ grp: string; id: string; label: string }>(
+    queryRowsImpl<{ grp: string; id: string; label: string }>(
       `select grp, id, label from (
         select 'cat' as grp, cat.id::text as id, cat.label as label
         from barriers b
@@ -136,7 +137,7 @@ export async function getVocabularies(
       ) g order by label`,
       [arg],
     ),
-    queryRows<{ id: number; name: string }>(
+    queryRowsImpl<{ id: number; name: string }>(
       `select id, name from authors order by name`,
     ),
   ]);

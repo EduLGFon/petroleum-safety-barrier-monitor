@@ -78,8 +78,10 @@ export function toSyncStatus(args: {
 // getSyncStatus: dashboard indicator data. Single round trip: four scalar
 // subselects return one row (three JSON blobs + the barrier count) instead
 // of four sequential/parallel statements.
-export async function getSyncStatus(): Promise<SyncStatus> {
-  const rows = await queryRows<{
+export async function getSyncStatus(
+  queryRowsImpl: typeof queryRows = queryRows,
+): Promise<SyncStatus> {
+  const rows = await queryRowsImpl<{
     latest: SyncStatusRow | null;
     running: { scope: string; started_at: string } | null;
     stale: { id: number; started_at: string } | null;

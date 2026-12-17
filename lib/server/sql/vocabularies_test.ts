@@ -35,3 +35,44 @@ Deno.test("getVocabularies criticalities only include monitored ranks", async ()
   const expected = rows.map((r) => r.label).sort();
   assertEquals(voc.criticalities.slice().sort(), expected);
 });
+
+Deno.test("getVocabularies (unit) carries monitored predicate and filters stub rows", async () => {
+  const sqls: string[] = [];
+  const stub = ((sql: string) => {
+    sqls.push(sql);
+    if (sql.includes("from locations loc")) {
+      return [{ id: 1, code: "L1", name: "Loc", count: "2" }];
+    }
+    if (sql.includes("join availability_statuses disp")) {
+      return [{ avail: "Disp", conf: "Conforme", crit: "A" }];
+    }
+    if (sql.includes("union all")) {
+      return [
+        { grp: "cat", id: "1", label: "Cat" },
+        { grp: "typ", id: "2", label: "Typ" },
+      ];
+    }
+    if (sql.includes("from authors")) {
+      return [{ id: 1, name: "Auth" }];
+    }
+    return [];
+  }) as unknown as typeof queryRows;
+
+  const voc = await getVocabularies(null, stub);
+  if (!sqls.some((s) => s.includes("from locations loc"))) {
+    throw new Error("missing location query");
+  }
+  for (const sql of sqls) {
+    if (sql.includes("barriers")) {
+      if (!sql.includes(MONITORED_CRITICALITY_SQL)) {
+        throw new Error("monitored predicate missing");
+      }
+    }
+  }
+  if (voc.locations[0]?.count !== 2) throw new Error("location count");
+  if (!voc.availabilities.includes("Disp")) throw new Error("availability");
+  if (!voc.criticalities.includes("A")) throw new Error("criticality");
+  if (voc.categories.length !== 1) throw new Error("category");
+  if (voc.typologies.length !== 1) throw new Error("typology");
+  if ((voc.authors?.length ?? 0) !== 1) throw new Error("author");
+});

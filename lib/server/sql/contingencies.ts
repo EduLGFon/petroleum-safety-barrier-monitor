@@ -67,6 +67,7 @@ export async function listBarrierContingencies(
   query: string,
   includeOffScope: boolean,
   allowedLocationIds: number[] | null = null,
+  queryRowsImpl: typeof queryRows = queryRows,
 ): Promise<BarrierContingencies> {
   const allowed = Array.isArray(allowedLocationIds) ? allowedLocationIds : null;
   if (allowed !== null && allowed.length === 0) {
@@ -79,7 +80,7 @@ export async function listBarrierContingencies(
   }
   const allowedParam = allowed;
   const [outgoingRows, incomingRows, candidateRows] = await Promise.all([
-    queryRows<ContingencyLinkRow>(
+    queryRowsImpl<ContingencyLinkRow>(
       `${LINK_SELECT} where b.id = $1
          and ($2 or (
            b.deleted_at is null and b.is_active
@@ -90,7 +91,7 @@ export async function listBarrierContingencies(
        order by c.tag, c.id`,
       [barrierId, includeOffScope, allowedParam],
     ),
-    queryRows<ContingencyLinkRow>(
+    queryRowsImpl<ContingencyLinkRow>(
       `${LINK_SELECT} where c.id = $1
          and ($2 or (
            b.deleted_at is null and b.is_active
@@ -101,7 +102,7 @@ export async function listBarrierContingencies(
        order by b.tag, b.id`,
       [barrierId, includeOffScope, allowedParam],
     ),
-    queryRows<ContingencyCandidate>(
+    queryRowsImpl<ContingencyCandidate>(
       `select c.id, c.tag
        from barriers b
        join barriers c on c.location_id = b.location_id and c.id <> b.id
@@ -143,8 +144,9 @@ export async function addBarrierContingency(
   contingencyBarrierId: number,
   managementChange: string,
   riskAnalysis: string,
+  withTxImpl: typeof withTx = withTx,
 ): Promise<"created" | "duplicate" | "ineligible"> {
-  return await withTx(async (tx) => {
+  return await withTxImpl(async (tx) => {
     const inserted = await tx<{ barrier_id: number }>(
       `with eligible as (
          select b.id as barrier_id, c.id as contingency_barrier_id
