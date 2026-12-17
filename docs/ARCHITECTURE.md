@@ -12,8 +12,9 @@ definitions in [STATUSES.md](STATUSES.md), and decisions in
 - Deno 2.9+, app version 0.4.0, and all configuration in
   [deno.jsonc](../deno.jsonc): tasks, import map, TypeScript, lint, and format.
   No `package.json`, `tsconfig.json`, or ORM.
-- Fresh 2.3.3 with Vite 8 (`@fresh/plugin-vite`), Preact 10 with signals,
+- Fresh 2.3.3 with Vite 7 (`@fresh/plugin-vite`), Preact 10 with signals,
   PostgreSQL via `@db/postgres`, `openid-client` for SSO, and linkedom tests.
+- Build note: Vite 8 is intentionally not used: `@fresh/plugin-vite@1.1.2` depends on `vite ^7`, so Vite 8 is unsupported; Vite 8.3.0 previously broke the production build with unresolved `@fresh/plugin-vite` virtual modules / `fresh/runtime-client`; upstream Fresh issue #3777 tracks Vite 8/Rolldown blockers. Keep `npm:vite@^7`.
 - [main.ts](../main.ts) boots one `App<State>` with `staticFiles()` and
   `fsRoutes()`; [client.ts](../client.ts) imports styles for HMR and
   [vite.config.ts](../vite.config.ts) wires the Fresh Vite plugin.

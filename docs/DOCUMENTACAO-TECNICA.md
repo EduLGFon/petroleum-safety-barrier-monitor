@@ -6,7 +6,7 @@
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Título                 | Documentação técnica do Monitor de Barreiras de Segurança                                                                                                       |
 | Versão do sistema      | aplicação 0.4.0 (`deno.jsonc`), runtime Deno 2.9 ou superior (`docs/ARCHITECTURE.md`, `readme.md`)                                                              |
-| Componentes principais | Fresh 2.3.3, Vite 8, Preact 10 com signals, PostgreSQL via `@db/postgres` (`deno.jsonc`, `deno.lock`)                                                           |
+| Componentes principais | Fresh 2.3.3, Vite 7, Preact 10 com signals, PostgreSQL via `@db/postgres` (`deno.jsonc`, `deno.lock`)                                                           |
 | Data                   | 17/11/2026                                                                                                                                                      |
 | Status                 | documento técnico vivo, alinhado ao código da branch de base `abd6e34`                                                                                          |
 | Público                | engenharia de software, operação, SRE, integração, auditoria técnica e segurança da informação                                                                  |
@@ -776,12 +776,14 @@ O projeto é Deno-only. Não existe `package.json`, `tsconfig.json`, ORM, segund
 | ------------------ | --------------------------------------- | ---------------------------------------- |
 | runtime            | Deno 2.9 ou superior                    | `docs/ARCHITECTURE.md`, `readme.md`      |
 | framework          | Fresh 2.3.3                             | `deno.jsonc`                             |
-| build              | Vite 8 com `@fresh/plugin-vite`         | `deno.jsonc`, `vite.config.ts`           |
+| build              | Vite 7 com `@fresh/plugin-vite`         | `deno.jsonc`, `vite.config.ts`           |
 | UI                 | Preact 10 com signals                   | `deno.jsonc`                             |
 | banco              | PostgreSQL via `@db/postgres`           | `deno.jsonc`, `lib/server/db.ts`         |
 | autenticação       | sessões locais e Entra ID OIDC com PKCE | `lib/server/auth/`, `routes/auth/entra/` |
 | entrega de alertas | provedor HTTP MSGFLOW                   | `lib/server/alerts/provider.ts`          |
 | testes             | `deno test` e linkedom                  | `deno.jsonc`, `scripts/test-dom.ts`      |
+
+Nota: Vite 8 é intencionalmente não usado: `@fresh/plugin-vite@1.1.2` depende de `vite ^7`, portanto Vite 8 não é suportado; Vite 8.3.0 quebrou anteriormente o build de produção com módulos virtuais `@fresh/plugin-vite` / `fresh/runtime-client` não resolvidos; a issue upstream Fresh #3777 acompanha os bloqueadores Vite 8/Rolldown. Manter `npm:vite@^7`.
 
 O boot do servidor é `main.ts`: importa `App` e `staticFiles` de Fresh, chama `loadServerConfig()` somente quando `isProductionEnv()`, registra `staticFiles()` e `fsRoutes()` (`main.ts`). O `client.ts` importa `./static/styles.css` apenas para o HMR do Vite. O build produz `_fresh/server.js` e `_fresh/client/`; o diretório é ignorado no git e não entra em commit (`docs/ARCHITECTURE.md`).
 
