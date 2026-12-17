@@ -3,7 +3,7 @@
 Barrier Monitor has two supported deployment paths:
 
 - **Windows native**: `deploy/windows/Setup.cmd` launches
-  `Setup-Production.ps1`, which installs Deno 2.9.7, registers the NSSM
+  `Setup-Production.ps1`, which installs Deno 2.9.9, registers the NSSM
   services SeaMonitorApp, SeaMonitorPoller, SeaMonitorAlerts and
   SeaMonitorCaddy (legacy Barrier* names via `-ServicePrefix Barrier`), and
   puts Caddy TLS in front of the app. Defaults target the APP10 topology:
@@ -130,7 +130,7 @@ is unexecuted and must pass on a Windows host first.
 
 A real run does the following:
 
-- Installs pinned Deno 2.9.7 under `C:\tools\deno` and adds it to the machine
+- Installs pinned Deno 2.9.9 under `C:\tools\deno` and adds it to the machine
   PATH.
 - Installs PostgreSQL 16 on port 5432 when missing (unattended EDB installer,
   with a winget fallback), and ensures role `barrier` and database `monitor`

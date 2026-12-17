@@ -16,7 +16,7 @@ version and dependency pins live in [deno.jsonc](deno.jsonc) (current version
 | Concern   | Choice                                        |
 | --------- | --------------------------------------------- |
 | Runtime   | Deno 2.9+                                     |
-| Framework | Fresh 2.3.3 + Vite 7                          |
+| Framework | Fresh 2.3.3 + Vite 8                          |
 | UI        | Preact 10 + signals                           |
 | Database  | PostgreSQL via `@db/postgres`                 |
 | Auth      | Local passwords + optional Entra ID OIDC/PKCE |

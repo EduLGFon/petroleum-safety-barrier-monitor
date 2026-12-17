@@ -12,7 +12,7 @@ definitions in [STATUSES.md](STATUSES.md), and decisions in
 - Deno 2.9+, app version 0.4.0, and all configuration in
   [deno.jsonc](../deno.jsonc): tasks, import map, TypeScript, lint, and format.
   No `package.json`, `tsconfig.json`, or ORM.
-- Fresh 2.3.3 with Vite 7 (`@fresh/plugin-vite`), Preact 10 with signals,
+- Fresh 2.3.3 with Vite 8 (`@fresh/plugin-vite`), Preact 10 with signals,
   PostgreSQL via `@db/postgres`, `openid-client` for SSO, and linkedom tests.
 - [main.ts](../main.ts) boots one `App<State>` with `staticFiles()` and
   `fsRoutes()`; [client.ts](../client.ts) imports styles for HMR and
@@ -235,7 +235,7 @@ reported, never guessed, and one poller lock prevents overlapping runs.
 
 ## Deployment
 
-- **Docker Compose.** The stack uses `denoland/deno:2.9.7` and
+- **Docker Compose.** The stack uses `denoland/deno:2.9.9` and
   `postgres:18-alpine`. The app publishes `127.0.0.1:8300`; the bundled Caddy
   template provides TLS. Services include the app, database, migration/tools,
   Fracttal poller, and alert loop. `deno task docker:migrate` applies
