@@ -37,6 +37,10 @@ export function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+// Monitored-criticality gate: only ESO (0) and A (1) ranks count in monitoring.
+// Shared fragment; downstream queries append it with barriers aliased as b.
+export const MONITORED_CRITICALITY_SQL = "b.criticality_id in (0, 1)";
+
 // Builds WHERE text plus bound args. Placeholders are numbered from $1.
 export function buildWhere(
   q: BarriersQuery,
@@ -47,6 +51,8 @@ export function buildWhere(
     args.push(value);
     conds.push(`${text}$${args.length}`);
   };
+  // Monitored criticality is unconditional for every row scope (active/inactive/deleted/all).
+  conds.push(`and ${MONITORED_CRITICALITY_SQL}`);
   if (q.locationId !== undefined && q.locationId !== 0) {
     push("and b.location_id = ", q.locationId);
   }
