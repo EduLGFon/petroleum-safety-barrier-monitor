@@ -18,14 +18,17 @@ Deno.test("buildWhere defaults to hiding soft-deleted rows", () => {
   assertEquals(args, []);
   assertEquals(
     text,
-    "where b.deleted_at is null and coalesce(b.is_active, true)",
+    "where b.deleted_at is null and coalesce(b.is_active, true) and b.criticality_id in (0, 1)",
   );
 });
 
 Deno.test("buildWhere includeDeleted flips to deleted-only", () => {
   const { text, args } = buildWhere({ includeDeleted: true });
   assertEquals(args, []);
-  assertEquals(text, "where b.deleted_at is not null");
+  assertEquals(
+    text,
+    "where b.deleted_at is not null and b.criticality_id in (0, 1)",
+  );
 });
 
 Deno.test("buildWhere includeDeleted composes with other filters", () => {
@@ -38,17 +41,20 @@ Deno.test("buildWhere includeDeleted composes with other filters", () => {
 Deno.test("buildWhere rowScope selects visibility without args", () => {
   assertEquals(
     buildWhere({ rowScope: "active" }).text,
-    "where b.deleted_at is null and coalesce(b.is_active, true)",
+    "where b.deleted_at is null and coalesce(b.is_active, true) and b.criticality_id in (0, 1)",
   );
   assertEquals(
     buildWhere({ rowScope: "inactive" }).text,
-    "where b.deleted_at is null and not coalesce(b.is_active, true)",
+    "where b.deleted_at is null and not coalesce(b.is_active, true) and b.criticality_id in (0, 1)",
   );
   assertEquals(
     buildWhere({ rowScope: "deleted" }).text,
-    "where b.deleted_at is not null",
+    "where b.deleted_at is not null and b.criticality_id in (0, 1)",
   );
-  assertEquals(buildWhere({ rowScope: "all" }).text, "where true");
+  assertEquals(
+    buildWhere({ rowScope: "all" }).text,
+    "where true and b.criticality_id in (0, 1)",
+  );
 });
 
 Deno.test("buildWhere rowScope wins over legacy includeDeleted", () => {
@@ -98,11 +104,14 @@ Deno.test("buildWhere adds ISO date bounds", () => {
   assert(text.includes("b.status_since <="));
 });
 
-Deno.test("buildWhere gates critical tiers only when criticalOnly", () => {
+Deno.test("buildWhere always applies monitored criticality gate", () => {
+  const base = buildWhere({});
+  assert(base.text.includes("b.criticality_id in (0, 1)"));
   const gated = buildWhere({ criticalOnly: true });
   assertEquals(gated.args, [0, 1]);
   assert(gated.text.includes("b.criticality_id in ($1, $2)"));
+  assert(gated.text.includes("b.criticality_id in (0, 1)"));
   const open = buildWhere({ criticalOnly: false });
   assertEquals(open.args, []);
-  assert(!open.text.includes("b.criticality_id in"));
+  assert(open.text.includes("b.criticality_id in (0, 1)"));
 });
