@@ -48,6 +48,11 @@ function matchesQuery(w: WireBarrier, q: BarriersQuery): boolean {
     (q.includeDeleted === true ? "deleted" : "active");
   const deleted = w.deletedAt ?? null;
   const active = w.isActive ?? true;
+  // Monitoring scope: only ESO/A (critical) barriers participate in any
+  // monitoring surface (list, ids, export, KPI, chart). Non-critical rows
+  // stay stored/imported but are excluded here, mirroring buildWhere's
+  // unconditional MONITORED_CRITICALITY_SQL gate.
+  if (!isCriticalRankId(w.criticalityId)) return false;
   if (scope === "deleted" && deleted === null) return false;
   if (scope === "inactive" && (deleted !== null || active !== false)) {
     return false;
