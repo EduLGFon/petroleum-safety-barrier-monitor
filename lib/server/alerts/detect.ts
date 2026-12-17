@@ -72,6 +72,8 @@ export async function detectUrgentTransitions(
     // Retired/disabled barriers must not alert: upstream disabled the asset,
     // so its old history is not current operational risk.
     if (wire.isActive === false) continue;
+    // Monitoring scope: only criticality A/ESO barriers may alert.
+    if (!isCriticalRankId(wire.criticalityId)) continue;
     const barrier = resolveBarrier(wire, labels);
     // Landing truth, not current state: the barrier may have moved on
     // since (the sync poller reverts manual edits within a minute), so

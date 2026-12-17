@@ -55,6 +55,10 @@ export async function maybeSendProviderImmediate(options: {
   } = options;
   // A retired asset must not produce a new alert, even if an admin edits it.
   if (barrier.isActive === false) return { enqueued: 0, posted: 0 };
+  // Monitoring scope: non-critical barriers never produce an alert.
+  if (!isCriticalRankId(barrier.criticalityId)) {
+    return { enqueued: 0, posted: 0 };
+  }
   const resolved = resolveBarrier(barrier, labels);
   const event = {
     barrierId: barrier.id,

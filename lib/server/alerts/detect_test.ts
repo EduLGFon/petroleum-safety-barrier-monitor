@@ -139,9 +139,8 @@ Deno.test("detectUrgentTransitions tiers critical by criticality", async () => {
     },
     null,
   );
-  assertStrictEquals(out.length, 1);
-  // criticalityId 3 (rank C) is non-critical -> urgent, not critical
-  assertStrictEquals(out[0]!.urgency, "urgent");
+  assertStrictEquals(out.length, 0);
+  // criticalityId 3 (rank C) is outside monitored scope -> no alert
 });
 
 // ---- from -> to derivation (audit F4) ----

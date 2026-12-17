@@ -175,3 +175,34 @@ Deno.test("immediate send enqueues only when no recipient covers the station", a
   assertStrictEquals(result.posted, 0);
   assertStrictEquals(store.accepted.length, 0);
 });
+
+Deno.test("maybeSendProviderImmediate skips non-critical barriers", async () => {
+  const pending: UnsentAlert = {
+    id: 10,
+    barrierId: 7,
+    transitionDate: "2026-11-17",
+    statusId: 5,
+    dedupKey: "k",
+    payload: payload(),
+    kind: "barrier_transition",
+    attempts: 0,
+    createdAt: "2026-11-17",
+  } as unknown as UnsentAlert;
+  const store = fakeStore(pending);
+  const recipients = [{ email: "one@example.com", locationIds: [1] }];
+  const barrier = wire({ criticalityId: 3 });
+  const result = await maybeSendProviderImmediate({
+    store,
+    loadBarriers: () => Promise.resolve(new Map()),
+    sender: { post: () => Promise.resolve({} as never) },
+    barrier,
+    statusId: 5,
+    transitionDate: "2026-11-17",
+    historyId: 1,
+    companyId: 1,
+    recipients,
+  });
+  assertStrictEquals(result.enqueued, 0);
+  assertStrictEquals(result.posted, 0);
+  assertStrictEquals(store.enqueued, 0);
+});
