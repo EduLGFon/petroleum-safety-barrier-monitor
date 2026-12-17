@@ -71,8 +71,10 @@ export const sqlAlertStore: AlertStore = {
     }>(
       `select h.id, h.barrier_id, h.date::text as transition_date, h.status_id
        from barrier_status_history h
+       join barriers b on b.id = h.barrier_id
        where ($1::date is null or h.date >= $1::date)
-         and ($2::int[] is null or h.barrier_id = any($2))${cursor}
+         and ($2::int[] is null or h.barrier_id = any($2))
+         and b.criticality_id in (0, 1)${cursor}
        order by h.date, h.id
        limit ${limit}`,
       args,

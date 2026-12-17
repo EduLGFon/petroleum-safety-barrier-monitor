@@ -20,6 +20,8 @@ import type { StatusInfo } from "./detect.ts";
 
 import type { WireBarrier } from "../../wireTypes.ts";
 
+import { isCriticalRankId } from "../../enums.ts";
+
 interface Options {
   barrier: WireBarrier;
   statusId: number;
@@ -33,6 +35,7 @@ interface Options {
 export async function fanoutStatusChange(
   { barrier, statusId, historyId, requestId }: Options,
 ): Promise<void> {
+  if (!isCriticalRankId(barrier.criticalityId)) return;
   const logger = forRequest(requestId).line("info");
   const [recipRes, labelsRes, statusRes] = await Promise.allSettled([
     loadAlertAudience(),

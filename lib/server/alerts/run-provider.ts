@@ -303,6 +303,7 @@ export async function runProviderCycle(
         ) continue;
         const wire = wires.get(c.id);
         if (!wire || wire.isActive === false) continue;
+        if (!isCriticalRankId(wire.criticalityId)) continue;
         const urgency = isCriticalRankId(wire.criticalityId)
           ? "critical"
           : "urgent";

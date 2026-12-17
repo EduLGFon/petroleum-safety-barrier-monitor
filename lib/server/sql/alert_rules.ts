@@ -594,6 +594,7 @@ export async function listStaleBarriers(
             b.status_since::text as since
      from barriers b
      where b.deleted_at is null and coalesce(b.is_active, true)
+       and b.criticality_id in (0, 1)
        and b.compliance_id = 1
        and b.status_since <= (current_date - ($1::int * interval '1 day'))`,
     [staleDays],
