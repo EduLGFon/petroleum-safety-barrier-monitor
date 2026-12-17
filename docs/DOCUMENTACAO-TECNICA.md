@@ -1195,13 +1195,13 @@ O guard `deploy/check-compose-prod.sh` falha se `POSTGRES_PASSWORD` estiver vazi
 
 #### Imagem
 
-O `Dockerfile` tem dois estágios, `base` e `prod`, sobre `denoland/deno:2.9.7` com digest pinado. A camada de dependências vem primeiro para cache; o estágio `prod` copia o código, roda `deno task build` e remove do runtime as ferramentas de build (`vite`, `rollup`, `esbuild`, `linkedom`, `xlsx`, `codepage`, `caniuse-lite`, `@esbuild`, `@rollup`, `@types`, `@babel`). Em seguida roda `deno check --cached-only` nos entrypoints (`main.ts`, `scripts/fracttal-poll.ts`, `scripts/alerts-poll.ts`, `scripts/migrate.ts`): qualquer import de runtime de um pacote podado quebra o build, não o container às 3 da manhã (`Dockerfile`). A imagem expõe 8300, roda como usuário `deno`, define `DENO_ENV=production` e usa `CMD ["task", "start"]`.
+O `Dockerfile` tem dois estágios, `base` e `prod`, sobre `denoland/deno:2.9.9` com digest pinado. A camada de dependências vem primeiro para cache; o estágio `prod` copia o código, roda `deno task build` e remove do runtime as ferramentas de build (`vite`, `rollup`, `esbuild`, `linkedom`, `xlsx`, `codepage`, `caniuse-lite`, `@esbuild`, `@rollup`, `@types`, `@babel`). Em seguida roda `deno check --cached-only` nos entrypoints (`main.ts`, `scripts/fracttal-poll.ts`, `scripts/alerts-poll.ts`, `scripts/migrate.ts`): qualquer import de runtime de um pacote podado quebra o build, não o container às 3 da manhã (`Dockerfile`). A imagem expõe 8300, roda como usuário `deno`, define `DENO_ENV=production` e usa `CMD ["task", "start"]`.
 
 #### Windows nativo
 
 O caminho Windows é Windows Server 2022 ou 2025 com Deno, PostgreSQL, NSSM e Caddy, instalado por `deploy/windows/Setup.cmd`, que relança `Setup-Production.ps1` elevado (`docs/DEPLOY-WINDOWS.md`). O instalador:
 
-- instala Deno 2.9.7 pinado, PostgreSQL 18 no diretório vendorizado (padrão `C:\sites\seacrest\.vendor\pgsql18\bin`) com fallback EDB PostgreSQL 16 quando ausente, NSSM e Caddy;
+- instala Deno 2.9.9 pinado, PostgreSQL 18 no diretório vendorizado (padrão `C:\sites\seacrest\.vendor\pgsql18\bin`) com fallback EDB PostgreSQL 16 quando ausente, NSSM e Caddy;
 - cria `.env` a partir de `.env.example` com senha de banco, `ADMIN_TOKEN` e senha de admin gerados; um `.env` existente nunca é rotacionado; a ACL é restrita;
 - roda `doctor`, build, migrações e criação do primeiro admin;
 - registra serviços, firewall, Caddy opcional e tarefa de backup;

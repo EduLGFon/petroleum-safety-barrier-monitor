@@ -235,7 +235,7 @@ reported, never guessed, and one poller lock prevents overlapping runs.
 
 ## Deployment
 
-- **Docker Compose.** The stack uses `denoland/deno:2.9.7` and
+- **Docker Compose.** The stack uses `denoland/deno:2.9.9` and
   `postgres:18-alpine`. The app publishes `127.0.0.1:8300`; the bundled Caddy
   template provides TLS. Services include the app, database, migration/tools,
   Fracttal poller, and alert loop. `deno task docker:migrate` applies

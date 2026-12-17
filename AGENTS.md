@@ -3,7 +3,7 @@ Global defaults: ~/.config/opencode/AGENTS.md
 ## Identity
 
 - Petroleum Safety Barrier Monitor: web dashboard of safety barriers protecting process equipment; barriers imported read-only from the operator's CMMS (Fracttal), normalized into Postgres, served by Fresh/Preact.
-- Stack: Deno 2.9+ (images denoland/deno:2.9.7); Fresh 2.3.3 + Vite 8; Preact 10 + signals; PostgreSQL via jsr:@db/postgres (18 compose, 16 Windows); auth local passwords + optional Entra ID OIDC/PKCE; alerts via MSGFLOW provider (no local SMTP). App version 0.4.0. No package.json/tsconfig.json; deno.jsonc owns tasks/imports/fmt/lint; deno.lock pins.
+- Stack: Deno 2.9+ (images denoland/deno:2.9.9); Fresh 2.3.3 + Vite 8; Preact 10 + signals; PostgreSQL via jsr:@db/postgres (18 compose, 16 Windows); auth local passwords + optional Entra ID OIDC/PKCE; alerts via MSGFLOW provider (no local SMTP). App version 0.4.0. No package.json/tsconfig.json; deno.jsonc owns tasks/imports/fmt/lint; deno.lock pins.
 - Language: TypeScript app/API/sync/alerts/tooling; SQL re-runnable; user-visible strings pt-BR; code/docs/commits English; docs/GLOSSARY.md is the only PT-to-EN map. Imports use the @/ alias, sorted by scripts/import-sort.ts --fix.
 - No telemetry, analytics, ads, crash reporting, or a second database/driver/ORM/UI framework without an explicit project rule and privacy review. No local DB.
 
