@@ -632,6 +632,14 @@ Semântica de `rowScope` (`lib/server/sql/where.ts`):
 - `deleted`: `deleted_at is not null`;
 - `all`: sem filtro de visibilidade.
 
+Escopo de monitoramento (DECISIONS.md D39): `buildWhere` aplica sempre
+`MONITORED_CRITICALITY_SQL = "b.criticality_id in (0, 1)"` em todo `rowScope`,
+de modo que listas, contagens, ids, KPI, gráfico, vocabulários, exportações,
+alertas, contingências e contagem de status de sincronização incluem apenas
+barreiras de criticidade A ou ESO. Filtros para B/C/D continuam válidos e
+retornam zero linhas monitoradas; barreiras não críticas permanecem
+armazenadas e legíveis para curadoria administrativa.
+
 A rota `/api/barriers/deleted` é sempre deleted-only e ignora `typologyId`, `criticalOnly` e `rowScope` (`docs/API.md`). A rota `/api/barriers/ids` devolve no máximo 200.000 ids do escopo filtrado. Páginas fora do intervalo retornam vazio e fazem uma contagem extra para `totalPages` exato (`lib/server/sql/barriers.ts`).
 
 A whitelist de ordenação tem 11 colunas: `id`, `tag`, `location`, `typology`, `criticality`, `category`, `owner`, `availability`, `compliance`, `contingency` e `statusSince` (`lib/server/sql/where.ts`, `lib/dashboard/filters.ts`). A conformidade ordena pelo resultado de `effective_availability_id` e a contingência ordena pelo TAG da contingência.

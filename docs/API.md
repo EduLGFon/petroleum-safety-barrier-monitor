@@ -221,6 +221,12 @@ first, then lowest id.
 - `/api/barriers` and `/api/barriers/deleted` add `page` and `pageSize`
   (maximum 1000). `/api/barriers/deleted` ignores `typologyId`,
   `criticalOnly` and `rowScope` and always lists deleted rows.
+- Monitoring scope (DECISIONS.md D39): only barriers with criticality A or ESO
+  (`criticality_id` 0 or 1) appear in monitoring surfaces, including the
+  shared barrier filters above, KPI, chart, vocabularies, exports, alerts,
+  contingencies and sync-status counts. A filter for B/C/D parses normally and
+  yields no monitored rows; non-critical barriers remain stored and readable
+  for admin curation.
 
 ## Barrier edit fields
 

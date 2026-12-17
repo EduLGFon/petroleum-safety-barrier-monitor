@@ -198,6 +198,11 @@ Contingenciado or Indisponível Contingenciado. See
 [STATUSES.md](STATUSES.md). Filters, KPI, chart, vocabularies and stale
 alerts use `effective_availability_id()`.
 
+Monitoring scope (DECISIONS.md D39) is enforced in application SQL, not schema:
+only barriers with `criticality_id` 0 or 1 appear in monitoring surfaces. No
+schema migration or new column is required; non-critical barriers remain
+stored and keep status history.
+
 `barriers.manual_fields` lists the camelCase barrier keys an admin took over
 in the editor. The Fracttal sync excludes those columns from its signature
 and update. A normal edit adds the edited keys; `releaseFields` removes them
