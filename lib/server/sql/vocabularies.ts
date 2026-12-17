@@ -5,6 +5,7 @@
 import type { Vocabularies } from "../../types.ts";
 import { queryRows } from "../db.ts";
 import { memoGetOrCompute } from "../cache.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 // Resolver labels: lean id->label maps from the lookup tables so server-side
 // consumers (CSV export) resolve real imported values instead of seed-enum
@@ -92,7 +93,7 @@ export async function getVocabularies(
       `select loc.id as id, loc.code as code,
         coalesce(loc.name, loc.code) as name, count(b.id)::text as count
        from locations loc
-       left join barriers b on b.location_id = loc.id and b.deleted_at is null
+       left join barriers b on b.location_id = loc.id and b.deleted_at is null and ${MONITORED_CRITICALITY_SQL}
        where ($1::int[] is null or loc.id = any($1::int[]))
        group by loc.id, loc.code, loc.name
        order by count(b.id) desc, loc.code`,
@@ -108,6 +109,7 @@ export async function getVocabularies(
        join availability_statuses disp on disp.id = ${eff}
        join criticality_levels crit on crit.id = b.criticality_id
        where b.deleted_at is null
+         and ${MONITORED_CRITICALITY_SQL}
          and ($1::int[] is null or b.location_id = any($1::int[]))
        group by disp.label, 2, crit.label`,
       [arg],
@@ -120,6 +122,7 @@ export async function getVocabularies(
         from barriers b
         join categories cat on cat.id = b.category_id
         where b.deleted_at is null
+          and ${MONITORED_CRITICALITY_SQL}
           and ($1::int[] is null or b.location_id = any($1::int[]))
         group by cat.id, cat.label
         union all
@@ -127,6 +130,7 @@ export async function getVocabularies(
         from barriers b
         join typologies typ on typ.id = b.typology_id
         where b.deleted_at is null
+          and ${MONITORED_CRITICALITY_SQL}
           and ($1::int[] is null or b.location_id = any($1::int[]))
         group by typ.id, typ.label
       ) g order by label`,

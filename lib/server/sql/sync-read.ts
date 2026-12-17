@@ -21,6 +21,7 @@ import {
 import { isUndefinedTableError, queryRows } from "../db.ts";
 import { memoGetOrCompute, scopeKey } from "../cache.ts";
 import { getResolverLabels } from "./vocabularies.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 import { SYNC_AUTHOR_ID } from "./sync-constants.ts";
 import type { SyncStatusRow } from "./sync-status.ts";
 
@@ -50,6 +51,7 @@ export async function getSyncRecentChanges(limit = 8): Promise<SyncChange[]> {
        left join locations l on l.id = b.location_id
        left join availability_statuses s on s.id = h.status_id
        where h.author_id = $1
+         and b.criticality_id in (0, 1)
        order by h.created_at desc limit $2`,
       [SYNC_AUTHOR_ID, take],
     ),
@@ -62,6 +64,7 @@ export async function getSyncRecentChanges(limit = 8): Promise<SyncChange[]> {
        from barriers b
        left join locations l on l.id = b.location_id
        where b.deleted_at is not null
+         and b.criticality_id in (0, 1)
        order by b.deleted_at desc limit $1`,
       [take],
     ),
@@ -244,6 +247,7 @@ export async function listSyncChanges(
         conds.push(`b.location_id = any($${params.length})`);
       }
     }
+    conds.push(MONITORED_CRITICALITY_SQL);
     const where = conds.length > 0 ? `where ${conds.join(" and ")}` : "";
     // Single round-trip: the total rides along as count(*) OVER() so the
     // page and the count share one filtered scan. Out-of-range pages take
@@ -392,6 +396,7 @@ async function summarizeAuditRows(
       params.push(allowedLocationIds);
       conds.push(`b.location_id = any($${params.length})`);
     }
+    conds.push(MONITORED_CRITICALITY_SQL);
     const where = `where ${conds.join(" and ")}`;
     const [kindRows, statusRows, critRows] = await Promise.all([
       queryRows<{ kind: string; n: number }>(

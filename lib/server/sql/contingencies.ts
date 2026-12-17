@@ -1,7 +1,7 @@
 // Contingency relationship queries and eligibility checks.
 import { queryRows, withTx } from "../db.ts";
 
-import { escapeLike } from "./where.ts";
+import { escapeLike, MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 export interface ContingencyLink {
   barrierId: number;
@@ -86,6 +86,7 @@ export async function listBarrierContingencies(
            and c.deleted_at is null and c.is_active
          ))
          and ($3::int[] is null or b.location_id = any($3::int[]))
+         and ${MONITORED_CRITICALITY_SQL} and c.criticality_id in (0, 1)
        order by c.tag, c.id`,
       [barrierId, includeOffScope, allowedParam],
     ),
@@ -96,6 +97,7 @@ export async function listBarrierContingencies(
            and c.deleted_at is null and c.is_active
          ))
          and ($3::int[] is null or b.location_id = any($3::int[]))
+         and ${MONITORED_CRITICALITY_SQL} and c.criticality_id in (0, 1)
        order by b.tag, b.id`,
       [barrierId, includeOffScope, allowedParam],
     ),
@@ -105,6 +107,7 @@ export async function listBarrierContingencies(
        join barriers c on c.location_id = b.location_id and c.id <> b.id
        join availability_statuses a on a.id = c.availability_id
        where b.id = $1 and b.deleted_at is null
+         and ${MONITORED_CRITICALITY_SQL} and c.criticality_id in (0, 1)
          and ($4::int[] is null or b.location_id = any($4::int[]))
          and c.deleted_at is null and c.is_active
          and a.label = 'Disponível' and a.is_compliant
@@ -149,6 +152,7 @@ export async function addBarrierContingency(
          join barriers c on c.location_id = b.location_id
          join availability_statuses a on a.id = c.availability_id
          where b.id = $1 and b.deleted_at is null
+           and ${MONITORED_CRITICALITY_SQL} and c.criticality_id in (0, 1)
            and c.id = $2 and c.id <> b.id
            and c.deleted_at is null and c.is_active
            and a.id = 0 and a.is_compliant
