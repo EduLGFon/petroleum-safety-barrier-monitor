@@ -11,6 +11,7 @@ import {
 import { assertStrictEquals } from "jsr:@std/assert@^1";
 
 import { queryRows } from "../db.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 function row(over: Partial<SyncStatusRow> = {}): SyncStatusRow {
   return {
@@ -115,6 +116,18 @@ Deno.test("getSyncStatus returns the indicator shape read-only", async () => {
   }
 });
 
+Deno.test("getSyncStatus barrier count only includes monitored criticalities", async () => {
+  if (!Deno.env.get("DATABASE_URL")) {
+    console.log("skip: DATABASE_URL unset - needs a real Postgres");
+    return;
+  }
+  const status = await getSyncStatus();
+  const rows = await queryRows<{ n: number }>(
+    "select count(*)::int as n from barriers b where b.deleted_at is null and b.criticality_id in (0, 1)",
+  );
+  assertStrictEquals(status.totals.barriers, rows[0]?.n ?? 0);
+});
+
 Deno.test("recordSyncFailure persists a visible failed row", async () => {
   if (!Deno.env.get("DATABASE_URL")) {
     console.log("skip: DATABASE_URL unset - needs a real Postgres");
@@ -132,5 +145,18 @@ Deno.test("recordSyncFailure persists a visible failed row", async () => {
     assertStrictEquals(rows[0]?.note.includes("probe failure"), true);
   } finally {
     await queryRows(`delete from sync_state where scope = $1`, [scope]);
+  }
+});
+
+Deno.test("getSyncStatus (unit) count query carries monitored predicate", async () => {
+  const sqls: string[] = [];
+  const stub = ((sql: string) => {
+    sqls.push(sql);
+    return [{ latest: null, running: null, stale: null, n: 7 }];
+  }) as unknown as typeof queryRows;
+  const status = await getSyncStatus(stub);
+  if (status.totals.barriers !== 7) throw new Error("barrier count");
+  if (!sqls[0]?.includes(MONITORED_CRITICALITY_SQL)) {
+    throw new Error("monitored predicate missing");
   }
 });

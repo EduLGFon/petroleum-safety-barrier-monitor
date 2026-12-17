@@ -4,6 +4,7 @@
 import type { SyncStatus } from "../../types.ts";
 
 import { queryRows } from "../db.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 // SYNC_FRESH_MINUTES: a running row newer than this means a sync is in
 // flight; SYNC_STALE_MINUTES: one older means the poller likely crashed.
@@ -77,8 +78,10 @@ export function toSyncStatus(args: {
 // getSyncStatus: dashboard indicator data. Single round trip: four scalar
 // subselects return one row (three JSON blobs + the barrier count) instead
 // of four sequential/parallel statements.
-export async function getSyncStatus(): Promise<SyncStatus> {
-  const rows = await queryRows<{
+export async function getSyncStatus(
+  queryRowsImpl: typeof queryRows = queryRows,
+): Promise<SyncStatus> {
+  const rows = await queryRowsImpl<{
     latest: SyncStatusRow | null;
     running: { scope: string; started_at: string } | null;
     stale: { id: number; started_at: string } | null;
@@ -103,7 +106,7 @@ export async function getSyncStatus(): Promise<SyncStatus> {
            and finished_at < now() - make_interval(mins => $2)
          order by id desc limit 1
        ) t) as stale,
-       (select count(*)::int from barriers where deleted_at is null) as n`,
+       (select count(*)::int from barriers b where b.deleted_at is null and ${MONITORED_CRITICALITY_SQL}) as n`,
     [SYNC_FRESH_MINUTES, SYNC_STALE_MINUTES],
   );
   const row = rows[0];

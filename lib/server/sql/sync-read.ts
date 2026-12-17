@@ -21,6 +21,7 @@ import {
 import { isUndefinedTableError, queryRows } from "../db.ts";
 import { memoGetOrCompute, scopeKey } from "../cache.ts";
 import { getResolverLabels } from "./vocabularies.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 import { SYNC_AUTHOR_ID } from "./sync-constants.ts";
 import type { SyncStatusRow } from "./sync-status.ts";
 
@@ -37,10 +38,13 @@ interface HistoryTouch {
 // rows stamped by applyPlan) plus recent soft deletes, merged by timestamp.
 // Read-only; powers the card's "what changed" section so raw counts are
 // never the whole story. Limit is clamped to 1..20.
-export async function getSyncRecentChanges(limit = 8): Promise<SyncChange[]> {
+export async function getSyncRecentChanges(
+  limit = 8,
+  queryRowsImpl: typeof queryRows = queryRows,
+): Promise<SyncChange[]> {
   const take = Math.max(1, Math.min(20, Math.floor(limit) || 8));
   const [touched, removed] = await Promise.all([
-    queryRows<HistoryTouch>(
+    queryRowsImpl<HistoryTouch>(
       `select b.id as barrier_id, b.tag,
         coalesce(l.name, l.code, '') as location,
         coalesce(s.label, '') as status, h.note,
@@ -50,10 +54,11 @@ export async function getSyncRecentChanges(limit = 8): Promise<SyncChange[]> {
        left join locations l on l.id = b.location_id
        left join availability_statuses s on s.id = h.status_id
        where h.author_id = $1
+         and ${MONITORED_CRITICALITY_SQL}
        order by h.created_at desc limit $2`,
       [SYNC_AUTHOR_ID, take],
     ),
-    queryRows<
+    queryRowsImpl<
       Pick<HistoryTouch, "barrier_id" | "tag" | "location" | "changed_at">
     >(
       `select b.id as barrier_id, b.tag,
@@ -62,6 +67,7 @@ export async function getSyncRecentChanges(limit = 8): Promise<SyncChange[]> {
        from barriers b
        left join locations l on l.id = b.location_id
        where b.deleted_at is not null
+         and ${MONITORED_CRITICALITY_SQL}
        order by b.deleted_at desc limit $1`,
       [take],
     ),
@@ -164,6 +170,7 @@ export interface ListSyncChangesResult {
 // diffs). Light rows only - snapshots load per barrier via detail.
 export async function listSyncChanges(
   args: ListSyncChangesArgs = {},
+  queryRowsImpl: typeof queryRows = queryRows,
 ): Promise<ListSyncChangesResult> {
   const page = Math.max(1, Math.floor(args.page ?? 1) || 1);
   const pageSize = Math.max(
@@ -177,7 +184,7 @@ export async function listSyncChanges(
   let run: SyncRun | null = null;
   let sinceIso: string | null = null;
   if (args.runId !== undefined && args.runId !== null) {
-    const rows = await queryRows<SyncStatusRow>(
+    const rows = await queryRowsImpl<SyncStatusRow>(
       `select id, scope, status, inserts, updates, deletes, skips, note,
         started_at, finished_at from sync_state where id = $1 limit 1`,
       [args.runId],
@@ -244,11 +251,12 @@ export async function listSyncChanges(
         conds.push(`b.location_id = any($${params.length})`);
       }
     }
+    conds.push(MONITORED_CRITICALITY_SQL);
     const where = conds.length > 0 ? `where ${conds.join(" and ")}` : "";
     // Single round-trip: the total rides along as count(*) OVER() so the
     // page and the count share one filtered scan. Out-of-range pages take
     // one cheap count query so totalPages stays exact.
-    const rows = await queryRows<{
+    const rows = await queryRowsImpl<{
       barrier_id: number;
       tag: string;
       location: string;
@@ -282,7 +290,7 @@ export async function listSyncChanges(
     // the old standalone count exactly.
     let total = rows.length > 0 ? Number(rows[0]?.full_count ?? 0) : 0;
     if (rows.length === 0 && offset > 0) {
-      const countRows = await queryRows<{ n: number }>(
+      const countRows = await queryRowsImpl<{ n: number }>(
         `select count(*)::int as n from sync_barrier_changes c
          join barriers b on b.id = c.barrier_id ${where}`,
         params,
@@ -320,12 +328,18 @@ export async function listSyncChanges(
         ]),
         60_000,
         () =>
-          summarizeAuditRows(run.id, sinceIso, args.allowedLocationIds),
+          summarizeAuditRows(
+            run.id,
+            sinceIso,
+            args.allowedLocationIds,
+            queryRowsImpl,
+          ),
       )
       : await summarizeAuditRows(
         null,
         sinceIso,
         args.allowedLocationIds,
+        queryRowsImpl,
       );
     return {
       run,
@@ -348,6 +362,7 @@ export async function listSyncChanges(
       page,
       pageSize,
       allowedLocationIds: args.allowedLocationIds,
+      queryRowsImpl,
     });
   }
 }
@@ -368,10 +383,11 @@ function emptyChangeResult(
   };
 }
 
-async function summarizeAuditRows(
+export async function summarizeAuditRows(
   runId: number | null,
   sinceIso: string | null,
   allowedLocationIds?: number[] | null,
+  queryRowsImpl: typeof queryRows = queryRows,
 ): Promise<SyncChangeSummary> {
   try {
     const conds: string[] = [];
@@ -392,13 +408,14 @@ async function summarizeAuditRows(
       params.push(allowedLocationIds);
       conds.push(`b.location_id = any($${params.length})`);
     }
+    conds.push(MONITORED_CRITICALITY_SQL);
     const where = `where ${conds.join(" and ")}`;
     const [kindRows, statusRows, critRows] = await Promise.all([
-      queryRows<{ kind: string; n: number }>(
+      queryRowsImpl<{ kind: string; n: number }>(
         `select c.kind, count(*)::int as n from sync_barrier_changes c join barriers b on b.id = c.barrier_id ${where} group by c.kind`,
         params,
       ),
-      queryRows<{ label: string; n: number }>(
+      queryRowsImpl<{ label: string; n: number }>(
         `select coalesce(ns.label, 'Removida') as label, count(*)::int as n
          from sync_barrier_changes c
          left join barriers b on b.id = c.barrier_id
@@ -406,10 +423,10 @@ async function summarizeAuditRows(
          ${where} group by coalesce(ns.label, 'Removida')`,
         params,
       ),
-      queryRows<{ n: number }>(
+      queryRowsImpl<{ n: number }>(
         `select count(*)::int as n from sync_barrier_changes c
          join barriers b on b.id = c.barrier_id ${where}
-         and b.criticality_id in (0, 1)`,
+         and ${MONITORED_CRITICALITY_SQL}`,
         params,
       ),
     ]);
@@ -440,11 +457,15 @@ async function listSyncChangesLegacy(args: {
   page: number;
   pageSize: number;
   allowedLocationIds?: number[] | null;
+  queryRowsImpl?: typeof queryRows;
 }): Promise<ListSyncChangesResult> {
   const take = 200;
   let items: SyncChangeItem[] = [];
   if (args.run && !args.sinceIso) {
-    const recent = await getSyncRecentChanges(take);
+    const recent = await getSyncRecentChanges(
+      take,
+      args.queryRowsImpl ?? queryRows,
+    );
     const start = new Date(args.run.startedAt).getTime();
     const end = new Date(args.run.finishedAt).getTime() + 60_000;
     items = recent
@@ -459,7 +480,10 @@ async function listSyncChangesLegacy(args: {
         runId: args.run!.id,
       }));
   } else if (args.sinceIso) {
-    const recent = await getSyncRecentChanges(take);
+    const recent = await getSyncRecentChanges(
+      take,
+      args.queryRowsImpl ?? queryRows,
+    );
     const since = new Date(args.sinceIso).getTime();
     items = recent
       .filter((c) => new Date(c.changedAt).getTime() >= since)
@@ -480,7 +504,7 @@ async function listSyncChangesLegacy(args: {
     if (args.allowedLocationIds.length === 0) {
       items = [];
     } else {
-      const allowed = await queryRows<{ code: string }>(
+      const allowed = await (args.queryRowsImpl ?? queryRows)<{ code: string }>(
         `select code from locations where id = any($1)`,
         [args.allowedLocationIds],
       );

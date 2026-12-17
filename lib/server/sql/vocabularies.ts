@@ -5,6 +5,7 @@
 import type { Vocabularies } from "../../types.ts";
 import { queryRows } from "../db.ts";
 import { memoGetOrCompute } from "../cache.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 // Resolver labels: lean id->label maps from the lookup tables so server-side
 // consumers (CSV export) resolve real imported values instead of seed-enum
@@ -71,6 +72,7 @@ export async function getResolverLabels(): Promise<{
 // lookup-table read. 4 statements / 4 scans vs 7 statements / 6 scans.
 export async function getVocabularies(
   allowedLocationIds?: number[] | null,
+  queryRowsImpl: typeof queryRows = queryRows,
 ): Promise<Vocabularies> {
   const allowed = allowedLocationIds === undefined ? null : allowedLocationIds;
   if (Array.isArray(allowed) && allowed.length === 0) {
@@ -88,11 +90,11 @@ export async function getVocabularies(
   const arg = Array.isArray(allowed) ? allowed : null;
   const eff = `effective_availability_id(b.availability_id, b.has_contingency)`;
   const [locRows, comboRows, catTypRows, authorRows] = await Promise.all([
-    queryRows<{ id: number; code: string; name: string; count: string }>(
+    queryRowsImpl<{ id: number; code: string; name: string; count: string }>(
       `select loc.id as id, loc.code as code,
         coalesce(loc.name, loc.code) as name, count(b.id)::text as count
        from locations loc
-       left join barriers b on b.location_id = loc.id and b.deleted_at is null
+       left join barriers b on b.location_id = loc.id and b.deleted_at is null and ${MONITORED_CRITICALITY_SQL}
        where ($1::int[] is null or loc.id = any($1::int[]))
        group by loc.id, loc.code, loc.name
        order by count(b.id) desc, loc.code`,
@@ -100,7 +102,7 @@ export async function getVocabularies(
     ),
     // One scan: availability label + compliance label + criticality label
     // grouped together, split client-side into three distinct lists.
-    queryRows<{ avail: string; conf: string; crit: string }>(
+    queryRowsImpl<{ avail: string; conf: string; crit: string }>(
       `select disp.label as avail,
         (case when ${eff} in (0, 1, 2, 3) then 'Conforme' else 'Não Conforme' end) as conf,
         crit.label as crit
@@ -108,18 +110,20 @@ export async function getVocabularies(
        join availability_statuses disp on disp.id = ${eff}
        join criticality_levels crit on crit.id = b.criticality_id
        where b.deleted_at is null
+         and ${MONITORED_CRITICALITY_SQL}
          and ($1::int[] is null or b.location_id = any($1::int[]))
        group by disp.label, 2, crit.label`,
       [arg],
     ),
     // One statement, two grouped branches (tag + concat, grouped once
     // outside like the KPI buckets): categories and typologies.
-    queryRows<{ grp: string; id: string; label: string }>(
+    queryRowsImpl<{ grp: string; id: string; label: string }>(
       `select grp, id, label from (
         select 'cat' as grp, cat.id::text as id, cat.label as label
         from barriers b
         join categories cat on cat.id = b.category_id
         where b.deleted_at is null
+          and ${MONITORED_CRITICALITY_SQL}
           and ($1::int[] is null or b.location_id = any($1::int[]))
         group by cat.id, cat.label
         union all
@@ -127,12 +131,13 @@ export async function getVocabularies(
         from barriers b
         join typologies typ on typ.id = b.typology_id
         where b.deleted_at is null
+          and ${MONITORED_CRITICALITY_SQL}
           and ($1::int[] is null or b.location_id = any($1::int[]))
         group by typ.id, typ.label
       ) g order by label`,
       [arg],
     ),
-    queryRows<{ id: number; name: string }>(
+    queryRowsImpl<{ id: number; name: string }>(
       `select id, name from authors order by name`,
     ),
   ]);

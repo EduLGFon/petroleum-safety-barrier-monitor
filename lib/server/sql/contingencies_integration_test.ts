@@ -8,7 +8,8 @@ import {
 
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@^1";
 
-import { queryRows } from "../db.ts";
+import { queryRows, withTx } from "../db.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 Deno.test("contingency links enforce eligibility and support many-to-many", async () => {
   if (!Deno.env.get("DATABASE_URL")) {
@@ -118,5 +119,98 @@ Deno.test("contingency links enforce eligibility and support many-to-many", asyn
         [barrierId, contingencyId],
       );
     }
+  }
+});
+
+Deno.test("contingency selection excludes non-monitored barriers", async () => {
+  if (!Deno.env.get("DATABASE_URL")) {
+    console.log("skip: DATABASE_URL unset - needs a disposable Postgres");
+    return;
+  }
+  const rows = await queryRows<{ source: number; target: number }>(
+    `select s.id as source, t.id as target
+     from barriers s
+     join barriers t on t.location_id = s.location_id and t.id <> s.id
+     join availability_statuses a on a.id = t.availability_id
+     where s.deleted_at is null and s.is_active
+       and t.deleted_at is null and t.is_active
+       and ${MONITORED_CRITICALITY_SQL.replace("b.", "s.")}
+       and not (t.criticality_id in (0, 1))
+       and a.id = 0 and a.is_compliant
+     limit 1`,
+  );
+  if (rows.length === 0) {
+    console.log(
+      "skip: requires monitored source and non-monitored available target",
+    );
+    return;
+  }
+  const { source, target } = rows[0]!;
+  assertStrictEquals(
+    await addBarrierContingency(source, target, "", ""),
+    "ineligible",
+  );
+});
+
+Deno.test("listBarrierContingencies (unit) carries monitored predicate", async () => {
+  const sqls: string[] = [];
+  const stub = ((sql: string) => {
+    sqls.push(sql);
+    if (sql.includes("where b.id = $1")) {
+      return [{
+        barrier_id: 1,
+        barrier_tag: "B",
+        contingency_barrier_id: 2,
+        contingency_tag: "C",
+        management_change: "",
+        risk_analysis: "",
+        eligible: true,
+      }];
+    }
+    if (sql.includes("where c.id = $1")) {
+      return [{
+        barrier_id: 1,
+        barrier_tag: "B",
+        contingency_barrier_id: 2,
+        contingency_tag: "C",
+        management_change: "",
+        risk_analysis: "",
+        eligible: true,
+      }];
+    }
+    if (sql.includes("select c.id, c.tag")) {
+      return [{ id: 2, tag: "C" }];
+    }
+    return [];
+  }) as unknown as typeof queryRows;
+  const res = await listBarrierContingencies(1, "", true, null, stub);
+  if (res.outgoing.length !== 1) throw new Error("outgoing");
+  if (res.incoming.length !== 1) throw new Error("incoming");
+  if (res.candidates.length !== 1) throw new Error("candidates");
+  if (sqls.length !== 3) throw new Error("query count");
+  for (const sql of sqls) {
+    if (!sql.includes(MONITORED_CRITICALITY_SQL)) {
+      throw new Error("monitored predicate missing");
+    }
+  }
+});
+
+Deno.test("addBarrierContingency (unit) ineligible for non-monitored target", async () => {
+  const sqls: string[] = [];
+  const tx = ((sql: string) => {
+    sqls.push(sql);
+    return [];
+  }) as unknown as (sql: string) => Promise<unknown[]>;
+  const withTxStub = (fn: (q: typeof tx) => Promise<unknown>) => fn(tx);
+  const result = await addBarrierContingency(
+    1,
+    2,
+    "",
+    "",
+    withTxStub as unknown as typeof withTx,
+  );
+  if (result !== "ineligible") throw new Error("result");
+  if (!sqls.some((s) => s.includes(MONITORED_CRITICALITY_SQL))) {
+    throw new Error("monitored predicate missing");
   }
 });
