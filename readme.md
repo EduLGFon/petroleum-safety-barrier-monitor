@@ -13,17 +13,17 @@ version and dependency pins live in [deno.jsonc](deno.jsonc) (current version
 
 ## Stack
 
-| Concern   | Choice               |
-| --------- | -------------------- |
-| Runtime   | Deno 2.9+            |
-| Framework | Fresh 2.3.3 + Vite 7 |
+| Concern   | Choice                                        |
+| --------- | --------------------------------------------- |
+| Runtime   | Deno 2.9+                                     |
+| Framework | Fresh 2.3.3 + Vite 7                          |
+| UI        | Preact 10 + signals                           |
+| Database  | PostgreSQL via `@db/postgres`                 |
+| Auth      | Local passwords + optional Entra ID OIDC/PKCE |
+| Alerts    | MSGFLOW HTTP provider (no local SMTP)         |
+| Tests     | `deno test` + linkedom                        |
 
 Note: Vite 8 is intentionally not used: `@fresh/plugin-vite@1.1.2` depends on `vite ^7`, so Vite 8 is unsupported; Vite 8.3.0 previously broke the production build with unresolved `@fresh/plugin-vite` virtual modules / `fresh/runtime-client`; upstream Fresh issue #3777 tracks Vite 8/Rolldown blockers. Keep `npm:vite@^7`.
-| UI | Preact 10 + signals |
-| Database | PostgreSQL via `@db/postgres` |
-| Auth | Local passwords + optional Entra ID OIDC/PKCE |
-| Alerts | MSGFLOW HTTP provider (no local SMTP) |
-| Tests | `deno test` + linkedom |
 
 ## Capabilities
 
