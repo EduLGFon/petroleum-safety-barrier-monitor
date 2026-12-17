@@ -1195,7 +1195,7 @@ O guard `deploy/check-compose-prod.sh` falha se `POSTGRES_PASSWORD` estiver vazi
 
 #### Imagem
 
-O `Dockerfile` tem dois estágios, `base` e `prod`, sobre `denoland/deno:2.9.9` com digest pinado. A camada de dependências vem primeiro para cache; o estágio `prod` copia o código, roda `deno task build` e remove do runtime as ferramentas de build (`vite`, `rollup`, `esbuild`, `linkedom`, `xlsx`, `codepage`, `caniuse-lite`, `@esbuild`, `@rollup`, `@types`, `@babel`). Em seguida roda `deno check --cached-only` nos entrypoints (`main.ts`, `scripts/fracttal-poll.ts`, `scripts/alerts-poll.ts`, `scripts/migrate.ts`): qualquer import de runtime de um pacote podado quebra o build, não o container às 3 da manhã (`Dockerfile`). A imagem expõe 8300, roda como usuário `deno`, define `DENO_ENV=production` e usa `CMD ["task", "start"]`.
+O `Dockerfile` tem dois estágios, `base` e `prod`, sobre `denoland/deno:2.9.9` com digest pinado. A camada de dependências vem primeiro para cache; o estágio `prod` copia o código, roda `deno task build` e remove do runtime as ferramentas de build (`vite`, `rollup`, `esbuild`, `linkedom`, `xlsx`, `codepage`, `caniuse-lite`, `@esbuild`, `@rollup`, `@types`, `@babel`, `rolldown`, `@rolldown`, `lightningcss`, `@oxc-project`). Em seguida roda `deno check --cached-only` nos entrypoints (`main.ts`, `scripts/fracttal-poll.ts`, `scripts/alerts-poll.ts`, `scripts/migrate.ts`): qualquer import de runtime de um pacote podado quebra o build, não o container às 3 da manhã (`Dockerfile`). A imagem expõe 8300, roda como usuário `deno`, define `DENO_ENV=production` e usa `CMD ["task", "start"]`.
 
 #### Windows nativo
 

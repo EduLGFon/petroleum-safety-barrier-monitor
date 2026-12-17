@@ -6,3 +6,4 @@
 - Consider a route-level regression test for POST `authSource: null` handling (currently defaults to `local`).
 
 - Extend monitoring/availability status to non-critical barriers (criticality B/C/D/unknown) once the owner defines scope semantics; data is already imported and stored with status history. (owner)
+- Evaluate Preact 11 upgrade once Fresh supports it (currently blocked by type errors with Fresh 2.3.3). (owner)
