@@ -46,6 +46,11 @@ Boundary rules:
   transaction as the related metadata edit.
 - `effective_availability_id()` applies the contingency overlay, so filters,
   KPI, chart, and alert detection agree on the displayed availability.
+- Monitoring surfaces include only criticality A and ESO barriers
+  (`criticality_id` 0 or 1) per DECISIONS.md D39; non-critical barriers remain
+  imported/stored with status history but are excluded from monitoring reads.
+  The shared predicate `MONITORED_CRITICALITY_SQL` in
+  `lib/server/sql/where.ts` enforces this in `buildWhere` for every rowScope.
 - Filtering and sorting are centralised in `lib/server/sql/where.ts`;
   user-controlled sort names are whitelisted and values are bound.
 - Soft-deleted barriers are hidden except through the admin `rowScope` path;

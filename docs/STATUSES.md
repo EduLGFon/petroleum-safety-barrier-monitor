@@ -29,5 +29,8 @@ is recorded.
 - `Fora de Operação` is compliant and alert-suppressed. It represents a planned
   stop, so it does not page or email as a violation. It still appears in
   totals and history.
+- Monitoring surfaces include only criticality A and ESO barriers per
+  DECISIONS.md D39; status derivation and history writes still run for every
+  stored barrier, including non-critical ones, for later handling.
 - `2` and `3` remain compliant even though they derive from non-compliant
   bases, because a contingency is in place.

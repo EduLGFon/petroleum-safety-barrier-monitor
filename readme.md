@@ -51,6 +51,9 @@ version and dependency pins live in [deno.jsonc](deno.jsonc) (current version
 - **Export.** CSV, XLSX, and PDF of the current selection. The server streams
   the file in 5,000-row batches with a 200,000-row ceiling; the XLSX builder is
   in-house and no browser-side workbook holds a large export.
+- **Monitoring scope.** Monitoring and availability status include only
+  criticality A and ESO barriers; non-critical barriers stay imported and
+  stored with status history for later handling (DECISIONS.md D39).
 - **Settings.** Theme, accent, density, font size, reduced motion, and blur are
   browser-local in `localStorage`; nothing appearance-related is stored on the
   server.

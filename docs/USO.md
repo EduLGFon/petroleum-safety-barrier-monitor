@@ -1,6 +1,8 @@
 # Manual do Usuário - Monitor de Barreiras de Segurança
 
 O Monitor acompanha a disponibilidade e a conformidade das barreiras de segurança das instalações.
+
+O monitoramento e o status de disponibilidade consideram apenas barreiras de criticidade A ou ESO. As demais criticidades (B, C, D e desconhecidas) permanecem importadas e armazenadas, com histórico de status e leitura administrativa, mas ficam fora dos totais, gráficos, alertas e exportações.
 A interface é somente em português, sem seletor de idioma, e as telas do painel exigem sessão autenticada.
 
 ## Acesso
