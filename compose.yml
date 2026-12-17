@@ -38,7 +38,7 @@ services:
   # localhost:${POSTGRES_PORT:-5432}; containers reach it via hostname `db`
   # (see DATABASE_URL_DOCKER below).
   db:
-    image: postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     # No env_file: only POSTGRES_* (interpolated below from host .env) are
     # passed in. Mounting the full .env would leak DATABASE_URL/FRACTTAL_*
     # into the DB container for no benefit.

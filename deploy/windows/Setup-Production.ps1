@@ -74,7 +74,7 @@ param(
   [string]$PgPort = '5432',
   [string]$PostgresSuperPassword = '',
   [string]$AppPort = '8300',
-  [string]$DenoVersion = 'v2.9.7',
+  [string]$DenoVersion = 'v2.9.9',
   [string]$CaddyVersion = 'v2.11.7',
   [string]$NssmVersion = '2.24',
   [string]$PostgresInstallerUrl = 'https://get.enterprisedb.com/postgresql/postgresql-16.4-1-windows-x64.exe',
