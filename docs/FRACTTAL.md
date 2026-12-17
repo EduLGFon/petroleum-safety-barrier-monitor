@@ -107,7 +107,9 @@ stored in `scope_source` (`keyword`, `eso`, `keyword+eso`, or `all`) so a later
 scope change stays reversible. Free-text `description` is never matched:
 doing so pulls in non-barrier assets whose text happens to contain a keyword.
 A mislabeled row enters mislabeled and is fixed upstream in Fracttal, not
-filtered here.
+filtered here. Import and sync admission are unchanged by DECISIONS.md D39:
+all rows keep being stored; monitoring reads and aggregates restrict to A/ESO,
+and non-critical barriers are retained for later handling.
 
 Criticality ranks are `ESO > A > B > C > D`, derived from the TAG suffix letter
 plus the ESO flag and a last-resort priority label. Unparseable ranks fall back

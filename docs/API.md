@@ -138,11 +138,11 @@ body means the whole filtered scope. Body cap is 4 MiB.
 
 ## Sync inspection
 
-| Method and path         | Auth | Request                                                                                                                 | Response and notes                                                                                                                                                                                           |
-| ----------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/sync-status`  | data | none                                                                                                                    | `{ state, runningSince, lastRun, totals }`; state is `syncing`, `idle`, `stale` or `unknown`; 15-second memo                                                                                                 |
-| `GET /api/sync-runs`    | data | `?limit=` 1-50, default 10                                                                                              | `{ runs }`, newest finished runs first; each run has id, scope, status, timestamps and counts                                                                                                                |
-| `GET /api/sync-changes` | data | `?scope=last-run\|last-day`, `?runId=`, `?kind=new\|updated\|removed\|restored\|all`, `?query=`, `?page=`, `?pageSize=` | `{ run, items, total, page, pageSize, totalPages, summary }`; page size default 25, maximum 100; `runId` overrides scope; station-scoped; legacy `?limit=` without other paging params returns `{ changes }` |
+| Method and path         | Auth | Request                                                                                                                 | Response and notes                                                                                                                                                                                                                                                          |
+| ----------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/sync-status`  | data | none                                                                                                                    | `{ state, runningSince, lastRun, totals }`; state is `syncing`, `idle`, `stale` or `unknown`; 15-second memo; barrier totals are scoped to monitored A/ESO barriers per D39                                                                                                 |
+| `GET /api/sync-runs`    | data | `?limit=` 1-50, default 10                                                                                              | `{ runs }`, newest finished runs first; each run has id, scope, status, timestamps and counts                                                                                                                                                                               |
+| `GET /api/sync-changes` | data | `?scope=last-run\|last-day`, `?runId=`, `?kind=new\|updated\|removed\|restored\|all`, `?query=`, `?page=`, `?pageSize=` | `{ run, items, total, page, pageSize, totalPages, summary }`; page size default 25, maximum 100; `runId` overrides scope; station-scoped; legacy `?limit=` without other paging params returns `{ changes }`; totals/changes are scoped to monitored A/ESO barriers per D39 |
 
 ## User administration
 
@@ -224,9 +224,12 @@ first, then lowest id.
 - Monitoring scope (DECISIONS.md D39): only barriers with criticality A or ESO
   (`criticality_id` 0 or 1) appear in monitoring surfaces, including the
   shared barrier filters above, KPI, chart, vocabularies, exports, alerts,
-  contingencies and sync-status counts. A filter for B/C/D parses normally and
-  yields no monitored rows; non-critical barriers remain stored and readable
-  for admin curation.
+  contingencies, and sync-status barrier counts plus sync recent/list changes
+  (`/api/sync-status`, `/api/sync-changes`). A filter for B/C/D parses normally
+  and yields no monitored rows; non-critical barriers remain stored and readable
+  for admin curation. Mock mirrors the scope. Admin detail and sync-detail views
+  remain readable for all stored rows. Status history writes are retained for
+  every stored barrier, critical or not.
 
 ## Barrier edit fields
 

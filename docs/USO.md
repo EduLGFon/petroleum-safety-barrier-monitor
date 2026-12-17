@@ -26,7 +26,7 @@ O painel apresenta, de cima para baixo, o **cabeçalho** (empresa, conexão, sin
 
 - As abas trazem **Todas** e uma estação por aba, com a quantidade de barreiras, e rolam horizontalmente.
 - A faixa de disponibilidade mostra os totais por status; clique em um status para filtrar. Administradores também veem **Desativadas** e **Excluídas**, que mudam o conjunto de linhas.
-- Os cartões mostram o percentual de conformidade, as barreiras não conformes e os recortes por criticidade (ESO+A e demais).
+- Os cartões mostram o percentual de conformidade, as barreiras não conformes e o recorte de criticidade. Sob D39 apenas barreiras ESO/A são monitoradas; barreiras não críticas permanecem armazenadas, mas fora de totais, gráficos, alertas e exportações.
 - O gráfico permite clicar em uma categoria para filtrar a tabela. O alerta de não conformidade aparece quando há casos e o botão **Ver urgentes** prioriza os mais antigos.
 
 ## Status, conformidade e contingência

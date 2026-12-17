@@ -256,8 +256,8 @@ Os cartões mostram:
 
 - `% Conformidade`, com uma casa decimal, e a decomposição entre conformes e não conformes;
 - `Não Conformes`, com a decomposição entre degradadas e indisponíveis e a participação de cada uma no total de não conformes;
-- `Críticas ESO+A`, com total, não conformes do grupo e participação;
-- `Não Críticas`, com o restante do inventário.
+- `Críticas ESO+A`, com total, não conformes do grupo e participação. Sob D39 este é o único grupo monitorado;
+- `Não Críticas`, com o restante do inventário. Sob D39 o bucket fica vazio/zero até expansão de escopo.
 
 O cálculo vem do snapshot do servidor (`lib/server/sql/kpi.ts`) e é reproduzido no cliente (`lib/dashboard/kpi.ts`). A seção 5.6 detalha a semântica exata.
 
@@ -412,7 +412,7 @@ O estado exposto pela API é um de quatro valores (`lib/server/sql/sync-status.t
 | `stale`   | existe uma linha `running` antiga, provavelmente de processo que morreu |
 | `unknown` | não há execução conhecida                                               |
 
-`SYNC_FRESH_MINUTES = 10` define a janela de execução em voo e `SYNC_STALE_MINUTES = 15` define a janela provável de crash. A linha reapa aparece como `Interrompida`, não como falha (`lib/sync-indicator.ts`).
+`SYNC_FRESH_MINUTES = 10` define a janela de execução em voo e `SYNC_STALE_MINUTES = 15` define a janela provável de crash. A linha reapa aparece como `Interrompida`, não como falha (`lib/sync-indicator.ts`). Sob D39, totais de barreiras e mudanças recentes/listagem de sincronização incluem apenas barreiras monitoradas (criticidade A/ESO); tabelas de auditoria `sync_state`/`sync_barrier_changes` continuam registrando todas as linhas importadas.
 
 ### 4.12 Primeiros passos
 
@@ -519,7 +519,7 @@ Se o request envia `availabilityId` explícito, o status explícito vence e o ov
 
 **Contingência automática.** O sync pode derivar 2 ou 3 diretamente quando o texto de ordem ou requisição contém sinal de contingência: o texto dobrado contendo `contingenc`, um código `GM-...` ou `GM ...`, o token isolado `gm` ou o token isolado `cec` (`lib/server/fracttal/barrier-rules.ts`). A fonte é registrada em `contingency_desc`. O flag manual é separado e aplicado no overlay de leitura.
 
-**Elegibilidade de vínculo.** Uma barreira só pode ser escolhida como contingência quando está ativa, não excluída, na mesma estação, com status **armazenado** 0 (Disponível) e conforme (`lib/server/sql/contingencies.ts`). Essa checagem usa `c.availability_id`, não `effective_availability_id`, apesar de D23 dizer que a disponibilidade efetiva dirige contingências. Consequência documentada: uma barreira armazenada como 4 ou 5 com `has_contingency = Sim` é exibida como 3 ou 2 e conforme, mas **não** é elegível como barreira de contingência. O vínculo existente sobrevive à perda de elegibilidade; a lista apenas marca `eligible = false` (`db/schema.sql`, `docs/DATABASE.md`).
+**Elegibilidade de vínculo.** Uma barreira só pode ser escolhida como contingência quando está ativa, não excluída, na mesma estação, com status **armazenado** 0 (Disponível) e conforme (`lib/server/sql/contingencies.ts`). Essa checagem usa `c.availability_id`, não `effective_availability_id`, apesar de D23 dizer que a disponibilidade efetiva dirige contingências. Sob D39 ambas as barreiras devem ser monitoradas (criticidade A/ESO); barreiras não críticas ficam fora da listagem de candidatos e da criação, embora linhas e histórico permaneçam armazenados. Consequência documentada: uma barreira armazenada como 4 ou 5 com `has_contingency = Sim` é exibida como 3 ou 2 e conforme, mas **não** é elegível como barreira de contingência. O vínculo existente sobrevive à perda de elegibilidade; a lista apenas marca `eligible = false` (`db/schema.sql`, `docs/DATABASE.md`).
 
 A lista de candidatos tem limite de 50, com `candidatesHaveMore` para indicar truncamento; a busca `q` tem limite de 200 caracteres (`lib/server/sql/contingencies.ts`, `docs/API.md`).
 
@@ -576,14 +576,14 @@ Regras (`lib/server/auth.ts`, `lib/server/sql/access-groups.ts`, `docs/ARCHITECT
 
 O KPI do servidor é calculado em uma única ida ao banco (`lib/server/sql/kpi.ts`):
 
-- `total` conta todas as linhas do filtro;
+- `total` conta todas as linhas do filtro (subconjunto monitorado sob D39: apenas criticidade A/ESO);
 - os contadores fixos `available`, `outOfService`, `contingencyOutage`, `degradedContingency`, `degraded` e `unavailable` contam linhas **ativas e não excluídas** com a disponibilidade efetiva correspondente;
 - `other` absorve linhas ocultas (inativas ou excluídas), status desconhecidos e qualquer id fora de 0 a 5, de forma que a soma dos fixos mais `other` seja igual a `total`;
 - `compliant` e `nonCompliant` contam todas as linhas do filtro, inclusive ocultas quando `rowScope = all`;
 - `criticalNonCompliant` conta não conformes com criticidade 0 ou 1 (ESO ou A);
 - `withoutActionPlan` conta `action_plan` nulo ou vazio;
 - `pctCompliant` é `round(compliant / total * 1000) / 10`, com uma casa decimal; total zero resulta em 0;
-- `byAvailability`, `byCompliance`, `byCriticality` e `ncByCriticality` são buckets dinâmicos com ids numéricos convertidos para rótulos no cliente;
+- `byAvailability`, `byCompliance`, `byCriticality` e `ncByCriticality` são buckets dinâmicos com ids numéricos convertidos para rótulos no cliente; sob D39 `byCriticality`/`ncByCriticality` carregam apenas ids 0 e 1.
 - `inactive` e `deleted` são contados sobre o subconjunto de filtros **ignorando `rowScope`**, mas mantendo os demais filtros, e apenas para administradores (`lib/server/sql/kpi.ts`, `routes/api/kpi.ts`).
 
 O cliente `computeKpi` segue a mesma política: linhas ocultas não entram nos buckets de disponibilidade, entram em `other` e continuam contando em conformidade e criticidade (`lib/dashboard/kpi.ts`). O snapshot do servidor tem memoização de 30 segundos.
@@ -635,10 +635,11 @@ Semântica de `rowScope` (`lib/server/sql/where.ts`):
 Escopo de monitoramento (DECISIONS.md D39): `buildWhere` aplica sempre
 `MONITORED_CRITICALITY_SQL = "b.criticality_id in (0, 1)"` em todo `rowScope`,
 de modo que listas, contagens, ids, KPI, gráfico, vocabulários, exportações,
-alertas, contingências e contagem de status de sincronização incluem apenas
-barreiras de criticidade A ou ESO. Filtros para B/C/D continuam válidos e
-retornam zero linhas monitoradas; barreiras não críticas permanecem
-armazenadas e legíveis para curadoria administrativa.
+alertas, contingências, contagem de status de sincronização e mudanças
+recentes/listagem de sincronização incluem apenas barreiras de criticidade A
+ou ESO. Filtros para B/C/D continuam válidos e retornam zero linhas
+monitoradas; barreiras não críticas permanecem armazenadas e legíveis para
+curadoria administrativa.
 
 A rota `/api/barriers/deleted` é sempre deleted-only e ignora `typologyId`, `criticalOnly` e `rowScope` (`docs/API.md`). A rota `/api/barriers/ids` devolve no máximo 200.000 ids do escopo filtrado. Páginas fora do intervalo retornam vazio e fazem uma contagem extra para `totalPages` exato (`lib/server/sql/barriers.ts`).
 
@@ -1257,9 +1258,9 @@ Os comandos sancionados estão em `deno.jsonc` e `agents.md` seção 3:
 
 A ordem obrigatória depois de mudanças de código é `deno task check`, depois `deno task test`; `deno task build` quando islands, rotas, estilos ou bundles mudam; `scripts/chaos-scale.ts` para dados dinâmicos; `scripts/browser-smoke.ts` ou `deno task browser:capture` para hidratação e interação (`agents.md` seção 8).
 
-A suíte tem 105 arquivos `*_test.ts` no repositório, contagem feita nesta revisão excluindo `node_modules` e `_fresh`. Em uma execução de pesquisa anterior, com Deno 2.9.8 e sem `DATABASE_URL`, o snapshot registrou 743 testes aprovados, 0 falhas e 23 skips. Esses números são um **snapshot observado**, não uma verdade permanente. Nesta revisão, a suíte completa não foi executada porque o worktree não tem `node_modules` e o projeto usa `nodeModulesDir: "manual"`; em vez de instalar dependências e gerar artefatos, foram executados 86 testes direcionados de sync, regras de barreira, regras de alerta, provider, envio imediato e indicador de sincronização, todos aprovados. O relatório final da tarefa registra exatamente o que rodou.
+A suíte tem 125 arquivos `*_test.ts` no repositório, contagem feita nesta revisão excluindo `node_modules`, `_fresh` e `.git`. Em uma execução observada em 2026-12-17, com Deno 2.9.9 e sem `DATABASE_URL`, a suíte completa registrou 931 testes aprovados, 0 falhas e skips visíveis (`skip: DATABASE_URL unset`) para os 9 arquivos `*_integration_test.ts` de `lib/server/sql/`. Esses números são um **snapshot observado**, não uma verdade permanente. O relatório final da tarefa registra exatamente o que rodou.
 
-Os oito arquivos `*_integration_test.ts` de `lib/server/sql/` seguem um padrão uniforme: se `DATABASE_URL` não está definida, o teste imprime `skip: DATABASE_URL unset` e retorna sem falhar. O skip é visível no log, e a regra do projeto é nunca alegar uma execução que não foi feita (`agents.md` seção 2).
+Os nove arquivos `*_integration_test.ts` de `lib/server/sql/` seguem um padrão uniforme: se `DATABASE_URL` não está definida, o teste imprime `skip: DATABASE_URL unset` e retorna sem falhar. O skip é visível no log, e a regra do projeto é nunca alegar uma execução que não foi feita (`agents.md` seção 2).
 
 Ferramentas de verificação:
 
@@ -1492,11 +1493,11 @@ Além de `/api/*`, as páginas são `/`, `/login`, `/trocar-senha` e `/auth/entr
 
 #### Inspeção de sync
 
-| Método e caminho        | Auth  | Observação                                                                                                              |
-| ----------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/sync-status`  | dados | `{ state, runningSince, lastRun, totals }`; `state` é `syncing`, `idle`, `stale` ou `unknown`; memo de 15 s             |
-| `GET /api/sync-runs`    | dados | `?limit=` de 1 a 50, padrão 10; runs concluídas mais novas primeiro                                                     |
-| `GET /api/sync-changes` | dados | `?scope=last-run\|last-day`, `?runId=`, `?kind=new\|updated\|removed\|restored\|all`, `?query=`, `?page=`, `?pageSize=` |
+| Método e caminho        | Auth  | Observação                                                                                                                                                                  |
+| ----------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/sync-status`  | dados | `{ state, runningSince, lastRun, totals }`; `state` é `syncing`, `idle`, `stale` ou `unknown`; memo de 15 s; totais de barreiras escopados a A/ESO (D39)                    |
+| `GET /api/sync-runs`    | dados | `?limit=` de 1 a 50, padrão 10; runs concluídas mais novas primeiro                                                                                                         |
+| `GET /api/sync-changes` | dados | `?scope=last-run\|last-day`, `?runId=`, `?kind=new\|updated\|removed\|restored\|all`, `?query=`, `?page=`, `?pageSize=`; mudanças recentes/listagem escopadas a A/ESO (D39) |
 
 #### Usuários
 
@@ -1921,21 +1922,21 @@ A migração mantém apenas a linha do grupo `Acesso geral`; ela não (re)inscre
 
 ### 9.3 O que foi verificado nesta revisão
 
-| Verificação                           | Resultado                                                                                                                    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `OWNABLE_FIELD_KEYS`                  | 24 chaves, conferidas por leitura do array e por teste                                                                       |
-| `SIGNATURE_FIELD_KEYS`                | 27 chaves, conferidas por leitura do array                                                                                   |
-| `FIELD_COLUMNS`                       | 24 entradas, uma por chave apropriável                                                                                       |
-| defaults de `FRACTTAL_SYNC_MAX_PAGES` | 200 no `.env.example`, 250 no poller, 200 no sync, 400 no force-sync                                                         |
-| `notify_immediate`                    | persistido em `payload.immediate`; `despachar_agora` só é verdadeiro para status 5                                           |
-| `dedup_key`                           | inclui `:historyId` quando o id existe                                                                                       |
-| `record_status_change()`              | grava `current_date`; não há checagem de mesmo status                                                                        |
-| import de dump                        | grava `status_since` e `date` a partir de `s.statusSince`                                                                    |
-| elegibilidade de contingência         | usa `c.availability_id = 0`, não a disponibilidade efetiva                                                                   |
-| número de tabelas                     | 25 `create table if not exists` em `db/schema.sql`                                                                           |
-| arquivos de teste                     | 105 arquivos `*_test.ts`, contados nesta revisão                                                                             |
-| testes direcionados executados        | 86 aprovados, 0 falhas, em sync, regras de barreira, regras de alerta, provider, envio imediato e indicador de sincronização |
-| suíte completa                        | não executada neste worktree por ausência de `node_modules`; snapshot anterior registra 743 aprovados e 23 skips             |
+| Verificação                           | Resultado                                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `OWNABLE_FIELD_KEYS`                  | 24 chaves, conferidas por leitura do array e por teste                                                           |
+| `SIGNATURE_FIELD_KEYS`                | 27 chaves, conferidas por leitura do array                                                                       |
+| `FIELD_COLUMNS`                       | 24 entradas, uma por chave apropriável                                                                           |
+| defaults de `FRACTTAL_SYNC_MAX_PAGES` | 200 no `.env.example`, 250 no poller, 200 no sync, 400 no force-sync                                             |
+| `notify_immediate`                    | persistido em `payload.immediate`; `despachar_agora` só é verdadeiro para status 5                               |
+| `dedup_key`                           | inclui `:historyId` quando o id existe                                                                           |
+| `record_status_change()`              | grava `current_date`; não há checagem de mesmo status                                                            |
+| import de dump                        | grava `status_since` e `date` a partir de `s.statusSince`                                                        |
+| elegibilidade de contingência         | usa `c.availability_id = 0`, não a disponibilidade efetiva                                                       |
+| número de tabelas                     | 25 `create table if not exists` em `db/schema.sql`                                                               |
+| arquivos de teste                     | 125 arquivos `*_test.ts`, contados nesta revisão (snapshot observado 2026-12-17)                                 |
+| arquivos de integração                | 9 arquivos `*_integration_test.ts` em `lib/server/sql/`                                                          |
+| suíte completa executada              | 931 aprovados, 0 falhas, com skips visíveis para os testes DB-gated (Deno 2.9.9, DATABASE_URL unset, 2026-12-17) |
 
 ## 10. Pendências operacionais e decisões que exigem o dono
 
