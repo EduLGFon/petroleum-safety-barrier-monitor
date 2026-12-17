@@ -9,6 +9,7 @@ import {
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@^1";
 
 import { queryRows } from "../db.ts";
+import { MONITORED_CRITICALITY_SQL } from "./where.ts";
 
 Deno.test("contingency links enforce eligibility and support many-to-many", async () => {
   if (!Deno.env.get("DATABASE_URL")) {
@@ -119,4 +120,34 @@ Deno.test("contingency links enforce eligibility and support many-to-many", asyn
       );
     }
   }
+});
+
+Deno.test("contingency selection excludes non-monitored barriers", async () => {
+  if (!Deno.env.get("DATABASE_URL")) {
+    console.log("skip: DATABASE_URL unset - needs a disposable Postgres");
+    return;
+  }
+  const rows = await queryRows<{ source: number; target: number }>(
+    `select s.id as source, t.id as target
+     from barriers s
+     join barriers t on t.location_id = s.location_id and t.id <> s.id
+     join availability_statuses a on a.id = t.availability_id
+     where s.deleted_at is null and s.is_active
+       and t.deleted_at is null and t.is_active
+       and ${MONITORED_CRITICALITY_SQL.replace("b.", "s.")}
+       and not (t.criticality_id in (0, 1))
+       and a.id = 0 and a.is_compliant
+     limit 1`,
+  );
+  if (rows.length === 0) {
+    console.log(
+      "skip: requires monitored source and non-monitored available target",
+    );
+    return;
+  }
+  const { source, target } = rows[0]!;
+  assertStrictEquals(
+    await addBarrierContingency(source, target, "", ""),
+    "ineligible",
+  );
 });

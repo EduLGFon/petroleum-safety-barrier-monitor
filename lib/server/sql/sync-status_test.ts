@@ -115,6 +115,18 @@ Deno.test("getSyncStatus returns the indicator shape read-only", async () => {
   }
 });
 
+Deno.test("getSyncStatus barrier count only includes monitored criticalities", async () => {
+  if (!Deno.env.get("DATABASE_URL")) {
+    console.log("skip: DATABASE_URL unset - needs a real Postgres");
+    return;
+  }
+  const status = await getSyncStatus();
+  const rows = await queryRows<{ n: number }>(
+    "select count(*)::int as n from barriers b where b.deleted_at is null and b.criticality_id in (0, 1)",
+  );
+  assertStrictEquals(status.totals.barriers, rows[0]?.n ?? 0);
+});
+
 Deno.test("recordSyncFailure persists a visible failed row", async () => {
   if (!Deno.env.get("DATABASE_URL")) {
     console.log("skip: DATABASE_URL unset - needs a real Postgres");
