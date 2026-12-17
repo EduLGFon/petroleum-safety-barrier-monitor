@@ -53,14 +53,14 @@
     "@/": "./",
     "fresh": "jsr:@fresh/core@^2.3.3",
     "preact": "npm:preact@^10.29.8",
-    "@preact/signals": "npm:@preact/signals@^2.11.3",
+    "@preact/signals": "npm:@preact/signals@^2.12.0",
     "@fresh/plugin-vite": "jsr:@fresh/plugin-vite@^1.1.2",
-    "vite": "npm:vite@^7",
+    "vite": "npm:vite@^8",
     "@std/path": "jsr:@std/path@^1.1.6",
     "@db/postgres": "jsr:@db/postgres@^0.19.5",
     "xlsx": "npm:xlsx@0.18.5",
-    "linkedom": "npm:linkedom@^0.18.14",
-    "openid-client": "npm:openid-client@6.8.8"
+    "linkedom": "npm:linkedom@^0.18.15",
+    "openid-client": "npm:openid-client@6.9.1"
   },
   "lint": {
     "rules": {
