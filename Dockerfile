@@ -51,13 +51,16 @@ RUN rm -rf \
       node_modules/esbuild-wasm node_modules/linkedom node_modules/xlsx \
       node_modules/codepage node_modules/caniuse-lite \
       node_modules/@esbuild node_modules/@rollup node_modules/@types \
-      node_modules/@babel \
+      node_modules/@babel node_modules/rolldown \
+      node_modules/@rolldown node_modules/lightningcss node_modules/@oxc-project \
       node_modules/.deno/vite@* node_modules/.deno/rollup@* \
       node_modules/.deno/esbuild@* node_modules/.deno/esbuild-wasm@* \
       node_modules/.deno/linkedom@* node_modules/.deno/xlsx@* \
       node_modules/.deno/codepage@* node_modules/.deno/caniuse-lite@* \
+      node_modules/.deno/rolldown@* node_modules/.deno/lightningcss@* \
       node_modules/.deno/@esbuild+* node_modules/.deno/@rollup+* \
-      node_modules/.deno/@types+* node_modules/.deno/@babel+* && \
+      node_modules/.deno/@types+* node_modules/.deno/@babel+* \
+      node_modules/.deno/@rolldown+* node_modules/.deno/@oxc-project+* && \
     DENO_DIR=/deno-dir deno check --cached-only main.ts \
       scripts/fracttal-poll.ts scripts/alerts-poll.ts scripts/migrate.ts
 
