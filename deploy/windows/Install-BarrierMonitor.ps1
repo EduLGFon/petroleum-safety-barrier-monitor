@@ -28,7 +28,7 @@ param(
   [string]$PgPort = '5432',
   [string]$BindHost = '127.0.0.1',
   [string[]]$AllowedLanRanges = @(),
-  [string]$DenoVersion = 'v2.9.7',
+  [string]$DenoVersion = 'v2.9.9',
   [string]$PgPassword = '',
   [switch]$AllowLanAppPort,
   [switch]$SkipPostgres,
