@@ -503,6 +503,25 @@ export async function runProviderCycle(
     const wire = event.barrierId !== null
       ? wires.get(event.barrierId)
       : undefined;
+    // Monitoring scope: a queued (pre-existing) event for a non-critical
+    // barrier must never be delivered. Accept it locally so it stops retrying.
+    if (wire && !isCriticalRankId(wire.criticalityId)) {
+      try {
+        if (store.markProviderAccepted) {
+          await store.markProviderAccepted(event.id, {
+            parcial: false,
+            enfileirados: 0,
+            rejeitados: [],
+            avisos: ["fora do escopo de monitoramento"],
+          });
+        } else {
+          await store.markDelivered(event.id, "", true);
+        }
+      } catch {
+        // best effort; do not fail the cycle
+      }
+      return;
+    }
     const eventRecipients = recipientsForLocation(
       recipients,
       wire?.locationId ?? null,

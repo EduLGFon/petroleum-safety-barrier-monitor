@@ -6,6 +6,7 @@ import { assertStrictEquals } from "jsr:@std/assert@^1";
 import type { WireBarrier } from "../../wireTypes.ts";
 
 import { runProviderCycle } from "./run-provider.ts";
+import type { AlertRule } from "../sql/alert_rules.ts";
 
 import { dedupKey } from "./store.ts";
 
@@ -515,4 +516,86 @@ Deno.test("provider cycle POST timeout marks failed for retry", async () => {
   assertStrictEquals(result.failed, 1);
   assertStrictEquals(marked.length, 1);
   assertStrictEquals(marked[0]!.includes("timed out"), true);
+});
+
+Deno.test("provider cycle skips stale reminders for non-critical barriers", async () => {
+  const rule = {
+    id: 1,
+    name: "r",
+    category_id: null,
+    to_status_id: null,
+    critical_only: false,
+    include_recovery: false,
+    stale_days: 1,
+    notify_immediate: false,
+    active: true,
+    description: "",
+    category_ids: null,
+    from_status_ids: null,
+    to_status_ids: null,
+    location_ids: null,
+    criticality_ids: null,
+    typology_ids: null,
+    grouping_ids: null,
+    owner_ids: null,
+    urgency: "any",
+    only_no_action_plan: false,
+    on_transition: true,
+    cooldown_minutes: null,
+    max_per_day: null,
+    quiet_start_hour: null,
+    quiet_end_hour: null,
+    active_days: null,
+    priority: 0,
+    valid_from: null,
+    valid_to: null,
+    stale_repeat_days: null,
+    last_triggered_at: null,
+    created_at: "",
+    updated_at: "",
+  } as unknown as AlertRule;
+  const store = {
+    watermark() {
+      return Promise.resolve(null);
+    },
+    recentTransitions() {
+      return Promise.resolve([]);
+    },
+    enqueue() {
+      return Promise.resolve(0);
+    },
+    listUnsent() {
+      return Promise.resolve([]);
+    },
+    countDead() {
+      return Promise.resolve(0);
+    },
+    markDelivered() {
+      return Promise.resolve();
+    },
+    markFailed() {
+      return Promise.resolve();
+    },
+    reprocessDeadLetters() {
+      return Promise.resolve(0);
+    },
+    markProviderAccepted() {
+      return Promise.resolve();
+    },
+  } as unknown as AlertStore;
+  const result = await runProviderCycle({
+    store,
+    loadBarriers: () =>
+      Promise.resolve(new Map([[1, wire({ criticalityId: 3 })]])),
+    sender: { post: () => Promise.resolve({} as never) },
+    recipients: [],
+    companyId: 1,
+    dryRun: true,
+    rules: [rule],
+    hasAnyRule: true,
+    listStale: () =>
+      Promise.resolve([{ id: 1, categoryId: 1, statusSince: "2026-01-01" }]),
+    now: () => new Date("2026-10-20T00:00:00Z"),
+  });
+  assertStrictEquals(result.detected, 0);
 });
